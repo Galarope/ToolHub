@@ -1,0 +1,133 @@
+<UserControl x:Class="ToolHub.Features.AutoClicker.AutoClickerPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:c="clr-namespace:ToolHub.Controls"
+             xmlns:core="clr-namespace:ToolHub.Core">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel MaxWidth="980">
+            <TextBlock Text="Auto-clicker" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="Clics automatiques réglables, lancés par un raccourci. ToolHub simule les clics comme le ferait Windows, sans pilote ni injection, et se bloque tout seul dans les jeux protégés par un anti-cheat." />
+
+            <!-- État et commande -->
+            <Border Style="{StaticResource Panel}" Margin="0,20,0,8" Padding="22,18">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center"
+                                     Fill="{Binding StatusBrush}" />
+                            <TextBlock Text="{Binding StatusText}" FontSize="20" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding DetailText}" Style="{StaticResource Hint}" FontSize="13" Margin="20,4,0,0" />
+                        <TextBlock Text="{Binding BlockText}" Visibility="{Binding BlockText, Converter={StaticResource NullVis}}"
+                                   Foreground="{DynamicResource SystemFillColorCautionBrush}" Margin="20,6,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:Button Grid.Column="1" Content="{Binding ButtonText}" Icon="{Binding ButtonIcon}" Appearance="Primary"
+                               MinWidth="170" Height="44" FontSize="15" Click="OnToggle" />
+                </Grid>
+            </Border>
+
+            <TextBlock Text="Intervalle entre les clics" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,14,0">
+                            <TextBlock Text="Heures" Style="{StaticResource Hint}" Margin="2,0,0,4" />
+                            <ui:NumberBox Width="110" Minimum="0" Maximum="23" MaxDecimalPlaces="0" SpinButtonPlacementMode="Compact"
+                                          Value="{Binding S.Hours, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,0">
+                            <TextBlock Text="Minutes" Style="{StaticResource Hint}" Margin="2,0,0,4" />
+                            <ui:NumberBox Width="110" Minimum="0" Maximum="59" MaxDecimalPlaces="0" SpinButtonPlacementMode="Compact"
+                                          Value="{Binding S.Minutes, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,0">
+                            <TextBlock Text="Secondes" Style="{StaticResource Hint}" Margin="2,0,0,4" />
+                            <ui:NumberBox Width="110" Minimum="0" Maximum="59" MaxDecimalPlaces="0" SpinButtonPlacementMode="Compact"
+                                          Value="{Binding S.Seconds, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,0">
+                            <TextBlock Text="Millisecondes" Style="{StaticResource Hint}" Margin="2,0,0,4" />
+                            <ui:NumberBox Width="130" Minimum="0" Maximum="999" MaxDecimalPlaces="0" SpinButtonPlacementMode="Compact"
+                                          Value="{Binding S.Milliseconds, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Variation aléatoire (± ms)" Style="{StaticResource Hint}" Margin="2,0,0,4" />
+                            <ui:NumberBox Width="150" Minimum="0" Maximum="10000" MaxDecimalPlaces="0" SpinButtonPlacementMode="Compact"
+                                          Value="{Binding S.RandomMs, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding RateText}" Style="{StaticResource Hint}" Margin="2,12,0,0" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Clic" Style="{StaticResource SectionTitle}" />
+            <c:SettingRow Header="Bouton de la souris" Icon="CursorClick24">
+                <ComboBox Width="220" ItemsSource="{c:EnumValues {x:Type core:MouseButtonKind}}" SelectedItem="{Binding S.Button}" ItemTemplate="{StaticResource EnumItem}" />
+            </c:SettingRow>
+            <c:SettingRow Header="Type de clic" Description="Un double-clic compte pour un clic dans les limites." Icon="Cursor24">
+                <ComboBox Width="220" ItemsSource="{c:EnumValues {x:Type core:ClickKind}}" SelectedItem="{Binding S.ClickKind}" ItemTemplate="{StaticResource EnumItem}" />
+            </c:SettingRow>
+
+            <TextBlock Text="Répétition et position" Style="{StaticResource SectionTitle}" />
+            <c:SettingRow Header="Répéter" Description="S'arrête de lui-même après un nombre de clics ou une durée, ou continue jusqu'à ce que vous l'arrêtiez." Icon="ArrowRepeatAll24">
+                <StackPanel Orientation="Horizontal">
+                    <ui:NumberBox Width="140" Minimum="1" MaxDecimalPlaces="0" Margin="0,0,8,0" SpinButtonPlacementMode="Compact" ToolTip="Nombre de clics"
+                                  Visibility="{Binding S.RepeatMode, Converter={StaticResource EqVis}, ConverterParameter=NombreDeClics}"
+                                  Value="{Binding S.RepeatCount, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                    <ui:NumberBox Width="140" Minimum="1" MaxDecimalPlaces="0" Margin="0,0,8,0" SpinButtonPlacementMode="Compact" ToolTip="Durée en secondes"
+                                  Visibility="{Binding S.RepeatMode, Converter={StaticResource EqVis}, ConverterParameter=Duree}"
+                                  Value="{Binding S.DurationSeconds, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="s" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Visibility="{Binding S.RepeatMode, Converter={StaticResource EqVis}, ConverterParameter=Duree}" />
+                    <ComboBox Width="220" ItemsSource="{c:EnumValues {x:Type core:RepeatMode}}" SelectedItem="{Binding S.RepeatMode}" ItemTemplate="{StaticResource EnumItem}" />
+                </StackPanel>
+            </c:SettingRow>
+            <c:SettingRow Header="Position" Description="Cliquer là où se trouve la souris, ou toujours au même endroit." Icon="ArrowMove24">
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding S.PositionMode, Converter={StaticResource EqVis}, ConverterParameter=Fixe}">
+                        <TextBlock Text="X" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ui:NumberBox Width="100" MaxDecimalPlaces="0" SpinButtonPlacementMode="Hidden" Margin="0,0,10,0"
+                                      Value="{Binding S.FixedX, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Y" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ui:NumberBox Width="100" MaxDecimalPlaces="0" SpinButtonPlacementMode="Hidden" Margin="0,0,10,0"
+                                      Value="{Binding S.FixedY, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                        <ui:Button Content="Choisir à l'écran" Icon="{ui:SymbolIcon Target24}" Margin="0,0,10,0" Click="OnPickPosition" />
+                    </StackPanel>
+                    <ComboBox Width="220" ItemsSource="{c:EnumValues {x:Type core:PositionMode}}" SelectedItem="{Binding S.PositionMode}" ItemTemplate="{StaticResource EnumItem}" />
+                </StackPanel>
+            </c:SettingRow>
+
+            <TextBlock Text="Déclenchement" Style="{StaticResource SectionTitle}" />
+            <c:SettingRow Header="Raccourci" Description="Fonctionne partout, même quand ToolHub est réduit." Icon="Keyboard24">
+                <c:HotkeyBox Width="220" Hotkey="{Binding S.Hotkey}" HotkeyId="autoclicker" />
+            </c:SettingRow>
+            <c:SettingRow Header="Mode du raccourci" Description="Bascule : un appui lance, un autre arrête. Maintenir : clique tant que la touche est enfoncée." Icon="Flash24">
+                <ComboBox Width="260" ItemsSource="{c:EnumValues {x:Type core:TriggerMode}}" SelectedItem="{Binding S.TriggerMode}" ItemTemplate="{StaticResource EnumItem}" />
+            </c:SettingRow>
+
+            <TextBlock Text="Protection des jeux" Style="{StaticResource SectionTitle}" />
+            <c:SettingRow Header="Bloquer dans les jeux protégés" Icon="ShieldTask24"
+                          Description="L'auto-clicker et les macros refusent de fonctionner quand l'un de ces jeux est au premier plan (Riot Vanguard, Battle.net, Easy Anti-Cheat, BattlEye…). ToolHub n'empêche jamais un jeu de se lancer : il n'utilise ni pilote, ni injection, ni hook clavier permanent.">
+                <ui:ToggleSwitch IsChecked="{Binding G.Enabled}" />
+            </c:SettingRow>
+            <Expander Margin="0,0,0,4" Header="Liste des jeux protégés (noms de processus)">
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
+                               Text="Un nom de processus par ligne, sans « .exe ». Le nom exact apparaît dans le Gestionnaire des tâches, onglet Détails." />
+                    <TextBox x:Name="GamesBox" AcceptsReturn="True" Height="220" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"
+                             FontFamily="Consolas" LostFocus="OnGamesLostFocus" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <ui:Button Content="Restaurer la liste par défaut" Icon="{ui:SymbolIcon ArrowReset24}" Click="OnResetGames" Margin="0,0,8,0" />
+                        <ui:Button Content="Ajouter le jeu au premier plan dans 5 s" Icon="{ui:SymbolIcon Add24}" Click="OnAddForeground" />
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

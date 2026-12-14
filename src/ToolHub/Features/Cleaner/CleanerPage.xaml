@@ -1,0 +1,74 @@
+<UserControl x:Class="ToolHub.Features.Cleaner.CleanerPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:c="clr-namespace:ToolHub.Controls">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel MaxWidth="980">
+            <TextBlock Text="Nettoyage" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="Cochez une fois ce qui peut être supprimé. Ensuite, un clic sur « Nettoyer » vide tout d'un coup et affiche l'espace libéré. Les fichiers en cours d'utilisation sont ignorés." />
+
+            <!-- Bloc principal -->
+            <Border Style="{StaticResource Panel}" Margin="0,20,0,8" Padding="22,18">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Headline}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding SubLine}" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0" />
+                        <ProgressBar IsIndeterminate="True" Margin="0,10,40,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:Button Content="Analyser" Icon="{ui:SymbolIcon Search24}" Height="44" Margin="0,0,8,0" Click="OnAnalyze"
+                                   IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}" />
+                        <ui:Button Content="Nettoyer" Icon="{ui:SymbolIcon Broom24}" Appearance="Primary" Height="44" MinWidth="150" FontSize="15" Click="OnClean"
+                                   IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <TextBlock Text="À nettoyer" Style="{StaticResource SectionTitle}" />
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Row}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,4,0" MinWidth="0" />
+                                <ui:SymbolIcon Grid.Column="1" Symbol="{Binding Category.Icon}" FontSize="20" Margin="4,0,14,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Category.Name}" Style="{StaticResource Label}" />
+                                        <Border Background="{DynamicResource ControlFillColorSecondaryBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0"
+                                                Visibility="{Binding Category.IsLong, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="long" FontSize="11" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Category.Description}" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Category.Warning}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                                               Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                               Visibility="{Binding Category.Warning, Converter={StaticResource NullVis}}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="3" Text="{Binding SizeText}" VerticalAlignment="Center" FontWeight="SemiBold" MinWidth="90" TextAlignment="Right" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="Automatisation" Style="{StaticResource SectionTitle}" />
+            <c:SettingRow Header="Nettoyage automatique" Description="Lance le nettoyage des catégories cochées en arrière-plan (sauf les opérations longues)." Icon="Timer24">
+                <ComboBox Width="220" SelectedValue="{Binding S.AutoCleanDays}" SelectedValuePath="Days" DisplayMemberPath="Label" ItemsSource="{Binding AutoChoices}" />
+            </c:SettingRow>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

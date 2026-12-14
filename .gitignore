@@ -1,0 +1,8 @@
+# Compilation
+bin/
+obj/
+*.user
+.vs/
+
+# Exe installé et mises à jour déposées par tools\publish-update.ps1
+dist/

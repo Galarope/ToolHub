@@ -1,0 +1,106 @@
+<UserControl x:Class="ToolHub.Features.Duplicates.DuplicatesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:c="clr-namespace:ToolHub.Controls"
+             xmlns:d="clr-namespace:ToolHub.Features.Duplicates">
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type d:DupHeaderRow}">
+            <Grid Margin="4,14,4,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource Hint}" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type d:DupFileRow}">
+            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="4" Padding="8,4" Margin="0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <CheckBox IsChecked="{Binding IsMarked}" MinWidth="0" Margin="0,0,6,0" VerticalAlignment="Center"
+                              ToolTip="Cocher pour supprimer ce fichier" />
+                    <TextBlock Grid.Column="1" Text="{Binding Entry.Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Entry.Path}" />
+                    <TextBlock Grid.Column="2" Text="{Binding DateText}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="8,0" />
+                    <ui:Button Grid.Column="3" Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Padding="6" ToolTip="Afficher dans l'Explorateur" Click="OnReveal" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="32,24,32,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Doublons" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="Trouve les fichiers identiques (même contenu, pas seulement le même nom) sur vos disques. Les fichiers supprimés partent à la corbeille." />
+        </StackPanel>
+
+        <!-- Options -->
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,20,0,8">
+            <StackPanel>
+                <WrapPanel>
+                    <TextBlock Text="Disques :" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ItemsControl ItemsSource="{Binding Drives}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Margin="0,0,14,0" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ui:Button Content="Ajouter un dossier…" Icon="{ui:SymbolIcon FolderAdd24}" Click="OnAddFolder" Margin="0,0,0,0" />
+                </WrapPanel>
+                <WrapPanel Margin="0,12,0,0">
+                    <TextBlock Text="Taille minimale" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox Width="130" SelectedValue="{Binding S.MinSizeKb}" SelectedValuePath="Kb" DisplayMemberPath="Label" ItemsSource="{Binding SizeChoices}" Margin="0,0,20,0" />
+                    <CheckBox Content="Ignorer Windows et Program Files" IsChecked="{Binding S.SkipSystemFolders}" Margin="0,0,20,0" />
+                    <CheckBox Content="Ignorer AppData" IsChecked="{Binding S.SkipAppData}" />
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <ui:Button Content="Rechercher" Icon="{ui:SymbolIcon Search24}" Appearance="Primary" Click="OnScan" Margin="0,0,8,0"
+                               IsEnabled="{Binding IsScanning, Converter={StaticResource InvBool}}" />
+                    <ui:Button Content="Annuler" Icon="{ui:SymbolIcon Dismiss24}" Click="OnCancel" Visibility="{Binding IsScanning, Converter={StaticResource BoolVis}}" />
+                </StackPanel>
+                <TextBlock Text="{Binding ProgressText}" Style="{StaticResource Hint}" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"
+                           Visibility="{Binding ProgressText, Converter={StaticResource NullVis}}" />
+                <ProgressBar Margin="0,6,0,0" Maximum="1" Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsIndeterminate}"
+                             Visibility="{Binding IsScanning, Converter={StaticResource BoolVis}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Barre de résultats -->
+        <DockPanel Grid.Row="2" Margin="0,8,0,8" Visibility="{Binding HasResults, Converter={StaticResource BoolVis}}">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <ComboBox x:Name="AutoMode" Width="230" SelectedIndex="0" Margin="0,0,6,0">
+                    <ComboBoxItem Content="Garder le plus ancien" />
+                    <ComboBoxItem Content="Garder le plus récent" />
+                    <ComboBoxItem Content="Garder le chemin le plus court" />
+                </ComboBox>
+                <ui:Button Content="Cocher automatiquement" Click="OnAutoSelect" Margin="0,0,6,0" />
+                <ui:Button Content="Tout décocher" Click="OnUnselect" Margin="0,0,6,0" />
+                <ui:Button Content="{Binding DeleteText}" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Click="OnDelete" />
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <ListBox Grid.Row="3" ItemsSource="{Binding Rows}" ItemContainerStyle="{StaticResource PlainItem}" Background="Transparent" BorderThickness="0"
+                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" />
+    </Grid>
+</UserControl>

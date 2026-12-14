@@ -1,0 +1,92 @@
+<UserControl x:Class="ToolHub.Features.Downloads.DownloadsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:c="clr-namespace:ToolHub.Controls">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel MaxWidth="1040">
+            <TextBlock Text="Tri des téléchargements" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="Chaque fichier qui arrive dans le dossier surveillé est déplacé selon son extension, une fois le téléchargement terminé. Les téléchargements en cours (.crdownload, .part…) sont ignorés." />
+
+            <c:SettingRow Header="Tri automatique" Description="{Binding StatusText}" Icon="ArrowDownload24" Margin="0,20,0,0">
+                <ui:ToggleSwitch IsChecked="{Binding S.Enabled}" />
+            </c:SettingRow>
+            <c:SettingRow Header="Dossier surveillé" Description="{Binding S.WatchFolder}" Icon="FolderOpen24">
+                <ui:Button Content="Changer…" Click="OnPickWatch" />
+            </c:SettingRow>
+            <c:SettingRow Header="Délai avant le tri" Description="Attente après la fin de l'écriture, pour laisser le navigateur terminer." Icon="Timer24">
+                <StackPanel Orientation="Horizontal">
+                    <ui:NumberBox Width="110" Minimum="1" Maximum="600" MaxDecimalPlaces="0" SpinButtonPlacementMode="Compact"
+                                  Value="{Binding S.DelaySeconds, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="s" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </StackPanel>
+            </c:SettingRow>
+
+            <DockPanel Margin="0,22,0,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <ui:Button Content="Trier le dossier maintenant" Icon="{ui:SymbolIcon ArrowSort24}" Click="OnSortNow" Margin="0,0,6,0" />
+                    <ui:Button Content="Ajouter une règle" Icon="{ui:SymbolIcon Add24}" Click="OnAddRule" Margin="0,0,6,0" />
+                    <ui:Button Icon="{ui:SymbolIcon ArrowReset24}" ToolTip="Restaurer les règles par défaut" Click="OnResetRules" />
+                </StackPanel>
+                <TextBlock Text="Règles (la première qui correspond s'applique)" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <ItemsControl ItemsSource="{Binding S.Rules}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Panel}" Padding="14,10" Margin="0,0,0,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="1.2*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:ToggleSwitch IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <ui:TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Nom" Margin="0,0,8,0" />
+                                <ui:TextBox Grid.Column="2" Text="{Binding Extensions, UpdateSourceTrigger=LostFocus}" PlaceholderText="jpg, png, gif" Margin="0,0,8,0"
+                                            ToolTip="Extensions séparées par des virgules" />
+                                <Grid Grid.Column="3" Margin="0,0,8,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox Text="{Binding TargetFolder, UpdateSourceTrigger=LostFocus}" PlaceholderText="Dossier de destination" ToolTip="{Binding TargetFolder}" />
+                                    <ui:Button Grid.Column="1" Icon="{ui:SymbolIcon Folder24}" Margin="4,0,0,0" Click="OnPickRuleFolder" ToolTip="Choisir le dossier" />
+                                </Grid>
+                                <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                    <ui:Button Icon="{ui:SymbolIcon ChevronUp24}" Appearance="Transparent" Padding="6" Click="OnRuleUp" ToolTip="Monter" />
+                                    <ui:Button Icon="{ui:SymbolIcon ChevronDown24}" Appearance="Transparent" Padding="6" Click="OnRuleDown" ToolTip="Descendre" />
+                                    <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" Padding="6" Click="OnRuleDelete" ToolTip="Supprimer" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="Derniers fichiers rangés" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="Rien pour l'instant." Style="{StaticResource Hint}" Visibility="{Binding Log.Count, Converter={StaticResource InvNullVis}}" />
+            <ItemsControl ItemsSource="{Binding Log}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding TimeLabel}" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Destination}" />
+                            <TextBlock Grid.Column="2" Text="{Binding Rule}" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                            <ui:Button Grid.Column="3" Content="Afficher" Appearance="Transparent" Click="OnShowFile" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

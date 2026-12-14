@@ -1,0 +1,100 @@
+<UserControl x:Class="ToolHub.Features.ClipHistory.ClipHistoryPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:c="clr-namespace:ToolHub.Controls"
+             xmlns:local="clr-namespace:ToolHub.Features.ClipHistory">
+    <Grid Margin="32,24,32,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel MaxWidth="1040">
+            <TextBlock Text="Presse-papiers" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}" x:Name="Subtitle" />
+
+            <c:SettingRow Header="Historique du presse-papiers" Description="{Binding StatusText}" Icon="ClipboardPaste24" Margin="0,16,0,0">
+                <ui:ToggleSwitch IsChecked="{Binding S.Enabled}" />
+            </c:SettingRow>
+            <Expander Header="Options" Margin="0,4,0,0">
+                <StackPanel Margin="0,6,0,0">
+                    <c:SettingRow Header="Nombre d'éléments gardés" Description="Les éléments épinglés ne comptent pas et ne sont jamais effacés." Icon="NumberSymbol24">
+                        <ui:NumberBox Width="120" Minimum="5" Maximum="2000" MaxDecimalPlaces="0" SpinButtonPlacementMode="Compact"
+                                      Value="{Binding S.MaxItems, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                    </c:SettingRow>
+                    <c:SettingRow Header="Garder les images" Description="Captures et images copiées, enregistrées en PNG dans le dossier local de ToolHub." Icon="ImageMultiple24">
+                        <ui:ToggleSwitch IsChecked="{Binding S.KeepImages}" />
+                    </c:SettingRow>
+                    <c:SettingRow Header="Conserver après un redémarrage" Description="Sinon, seuls les éléments épinglés sont gardés quand ToolHub se ferme." Icon="Save24">
+                        <ui:ToggleSwitch IsChecked="{Binding S.KeepAfterRestart}" />
+                    </c:SettingRow>
+                    <TextBlock Style="{StaticResource Hint}" Margin="4,8,0,0" TextWrapping="Wrap"
+                               Text="Les copies marquées comme confidentielles (gestionnaires de mots de passe comme KeePass, Bitwarden, 1Password) ne sont jamais enregistrées. Les raccourcis se changent dans Paramètres." />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+
+        <DockPanel Grid.Row="1" Margin="0,18,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <ui:Button Content="Vider" Icon="{ui:SymbolIcon Delete24}" Click="OnClear" ToolTip="Efface tout sauf les éléments épinglés" />
+            </StackPanel>
+            <ComboBox x:Name="KindFilter" DockPanel.Dock="Right" Width="150" Margin="0,0,8,0" SelectedIndex="0" SelectionChanged="OnFilterChanged">
+                <ComboBoxItem Content="Tout" />
+                <ComboBoxItem Content="Texte" />
+                <ComboBoxItem Content="Images" />
+                <ComboBoxItem Content="Fichiers" />
+                <ComboBoxItem Content="Épinglés" />
+            </ComboBox>
+            <ui:TextBox x:Name="SearchBox" PlaceholderText="Rechercher…" Icon="{ui:SymbolIcon Search24}" Margin="0,0,8,0" TextChanged="OnSearch" />
+        </DockPanel>
+
+        <Grid Grid.Row="2">
+            <TextBlock x:Name="EmptyText" Style="{StaticResource Hint}" Margin="4,8,0,0" TextWrapping="Wrap" />
+            <ListBox x:Name="List" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainItem}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel"
+                     MouseDoubleClick="OnDoubleClick">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type local:ClipItem}">
+                        <Border Style="{StaticResource Panel}" Padding="12,8" Margin="0,0,0,6">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                    <ui:Button Icon="{ui:SymbolIcon Copy24}" Appearance="Transparent" Padding="6" Click="OnCopy" ToolTip="Copier" />
+                                    <ui:Button x:Name="PinBtn" Icon="{ui:SymbolIcon Pin24}" Appearance="Transparent" Padding="6" Click="OnPin" ToolTip="Épingler" />
+                                    <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Padding="6" Click="OnShowFile" ToolTip="Afficher dans l'Explorateur"
+                                               Visibility="Collapsed" x:Name="ShowBtn" />
+                                    <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" Padding="6" Click="OnDelete" ToolTip="Retirer" />
+                                </StackPanel>
+                                <ui:SymbolIcon x:Name="KindIcon" DockPanel.Dock="Left" Symbol="TextT24" FontSize="18" Margin="0,2,12,0" VerticalAlignment="Top" />
+                                <StackPanel>
+                                    <Image x:Name="Thumb" Source="{Binding Thumbnail}" MaxHeight="140" MaxWidth="420" HorizontalAlignment="Left"
+                                           Stretch="Uniform" Visibility="Collapsed" Margin="0,2,0,4" />
+                                    <TextBlock x:Name="PreviewText" Text="{Binding Preview}" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Pinned}" Value="True">
+                                <Setter TargetName="PinBtn" Property="Icon" Value="{ui:SymbolIcon PinOff24}" />
+                                <Setter TargetName="PinBtn" Property="ToolTip" Value="Désépingler" />
+                                <Setter TargetName="KindIcon" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="Image">
+                                <Setter TargetName="KindIcon" Property="Symbol" Value="ImageMultiple24" />
+                                <Setter TargetName="Thumb" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="PreviewText" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="ShowBtn" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="Files">
+                                <Setter TargetName="KindIcon" Property="Symbol" Value="DocumentCopy24" />
+                                <Setter TargetName="ShowBtn" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Grid>
+</UserControl>

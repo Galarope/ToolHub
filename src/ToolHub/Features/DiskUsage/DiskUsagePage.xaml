@@ -1,0 +1,150 @@
+<UserControl x:Class="ToolHub.Features.DiskUsage.DiskUsagePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:local="clr-namespace:ToolHub.Features.DiskUsage">
+    <Grid Margin="32,24,32,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="230" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="Espace disque" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}" Text="Visualisez ce qui occupe vos disques : plus un rectangle est grand, plus le dossier est lourd. Cliquez pour descendre dans l'arborescence." />
+        </StackPanel>
+
+        <!-- Choix et lancement -->
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,16,0,8">
+            <StackPanel>
+                <WrapPanel>
+                    <ComboBox x:Name="DriveBox" Width="330" Margin="0,0,8,0" DisplayMemberPath="Label" />
+                    <ui:Button Content="Dossier…" Icon="{ui:SymbolIcon FolderOpen24}" Click="OnPickFolder" Margin="0,0,8,0" />
+                    <ui:Button Content="Analyser" Icon="{ui:SymbolIcon DataTreemap24}" Appearance="Primary" Click="OnScan" x:Name="ScanBtn" Margin="0,0,8,0" />
+                    <ui:Button Content="Annuler" Icon="{ui:SymbolIcon Dismiss24}" Click="OnCancel" x:Name="CancelBtn" Visibility="Collapsed" />
+                </WrapPanel>
+                <TextBlock x:Name="ProgressText" Style="{StaticResource Hint}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Border>
+
+        <!-- Fil d'Ariane -->
+        <DockPanel Grid.Row="2" Margin="0,4,0,8" x:Name="NavBar" Visibility="Collapsed">
+            <ui:Button DockPanel.Dock="Left" Icon="{ui:SymbolIcon ArrowUp24}" ToolTip="Dossier parent" Click="OnUp" Margin="0,0,8,0" x:Name="UpBtn" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <ui:Button Content="Ouvrir" Icon="{ui:SymbolIcon FolderOpen24}" Click="OnOpenCurrent" Margin="0,0,6,0" />
+            </StackPanel>
+            <ItemsControl x:Name="Crumbs" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:Button Content="{Binding Name}" Appearance="Transparent" Padding="6,3" Click="OnCrumb" />
+                            <TextBlock Text="›" VerticalAlignment="Center" Margin="2,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DockPanel>
+
+        <!-- Treemap + liste -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="340" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Panel}" Padding="4" Margin="0">
+                <Grid>
+                    <TextBlock x:Name="EmptyHint" Text="Choisissez un disque puis lancez l'analyse." Style="{StaticResource Hint}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <local:TreemapControl x:Name="Map" NodeClicked="OnMapClicked" />
+                </Grid>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="6" Margin="0">
+                <ListBox x:Name="ChildList" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainItem}"
+                         HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnChildDouble"
+                         VirtualizingPanel.IsVirtualizing="True">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="6,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" Margin="0,0,8,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="190" ToolTip="{Binding Path}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontWeight="SemiBold" Margin="8,0,0,0" />
+                                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Meter}" Value="{Binding Fraction}" Margin="0,5,0,0" Height="4" />
+                                <Grid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Afficher dans l'Explorateur" Click="OnRevealItem" />
+                                        <MenuItem Header="Envoyer à la corbeille" Click="OnDeleteItem" />
+                                    </ContextMenu>
+                                </Grid.ContextMenu>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Grid>
+
+        <!-- Plus gros fichiers / types -->
+        <TabControl Grid.Row="4" Margin="0,10,0,0">
+            <TabItem Header="Plus gros fichiers">
+                <ListBox x:Name="BigFiles" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainItem}"
+                         HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="6,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding SizeText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Path}" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                    <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Padding="5" ToolTip="Afficher dans l'Explorateur" Click="OnRevealItem" />
+                                    <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" Padding="5" ToolTip="Envoyer à la corbeille" Click="OnDeleteItem" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </TabItem>
+            <TabItem Header="Par type de fichier">
+                <ListBox x:Name="ExtList" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainItem}"
+                         HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="6,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="130" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <ProgressBar Grid.Column="1" Style="{StaticResource Meter}" Value="{Binding Fraction}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding SizeText}" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,12,0" />
+                                <TextBlock Grid.Column="3" Text="{Binding Detail}" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

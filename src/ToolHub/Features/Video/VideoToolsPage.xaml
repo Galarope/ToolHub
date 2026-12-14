@@ -1,0 +1,136 @@
+<UserControl x:Class="ToolHub.Features.Video.VideoToolsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:c="clr-namespace:ToolHub.Controls"
+             xmlns:core="clr-namespace:ToolHub.Core">
+    <Grid Margin="32,24,32,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="150" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="Outils vidéo" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSubtitle}"
+                       Text="Coupez un extrait, compressez une vidéo sous une taille précise (10 Mo pour Discord, par exemple), extrayez le son ou créez un GIF. Glissez une vidéo ici, ou ouvrez-la avec le bouton." />
+        </StackPanel>
+
+        <!-- Aperçu -->
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="0" Margin="0,16,0,8" ClipToBounds="True">
+            <Grid>
+                <StackPanel x:Name="DropHint" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="VideoClip24" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    <TextBlock Text="Déposez une vidéo ici" Style="{StaticResource Hint}" FontSize="14" Margin="0,8,0,12" HorizontalAlignment="Center" />
+                    <ui:Button Content="Ouvrir une vidéo…" Icon="{ui:SymbolIcon FolderOpen24}" HorizontalAlignment="Center" Click="OnOpen" />
+                </StackPanel>
+                <Grid x:Name="PlayerHost" Background="Black" Visibility="Collapsed" MouseLeftButtonUp="OnPlayPause" Cursor="Hand">
+                    <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Manual" ScrubbingEnabled="True" Stretch="Uniform"
+                                  MediaOpened="OnMediaOpened" MediaFailed="OnMediaFailed" MediaEnded="OnMediaEnded" />
+                    <TextBlock x:Name="PreviewError" Visibility="Collapsed" Foreground="White" Opacity="0.8" TextWrapping="Wrap" TextAlignment="Center"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
+                               Text="Aperçu indisponible pour ce format. Les outils fonctionnent quand même : saisissez le début et la fin à la main." />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Ligne de temps et plage -->
+        <Border Grid.Row="2" Style="{StaticResource Panel}" x:Name="TimelinePanel" IsEnabled="False">
+            <StackPanel>
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Content="Changer de vidéo…" Icon="{ui:SymbolIcon FolderOpen24}" Click="OnOpen" Padding="10,4" />
+                    <TextBlock x:Name="InfoText" Style="{StaticResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Aucune vidéo" />
+                </DockPanel>
+                <Slider x:Name="Timeline" Minimum="0" Maximum="1" Margin="0,10,0,0" ValueChanged="OnTimelineChanged" IsMoveToPointEnabled="True" />
+                <!-- Plage gardée, à l'échelle de la ligne de temps -->
+                <Grid Height="6" Margin="9,2,9,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="RangeBefore" Width="0*" />
+                        <ColumnDefinition x:Name="RangeSel" Width="1*" />
+                        <ColumnDefinition x:Name="RangeAfter" Width="0*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.ColumnSpan="3" CornerRadius="3" Background="{DynamicResource ControlFillColorSecondaryBrush}" />
+                    <Border Grid.Column="1" CornerRadius="3" Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                </Grid>
+                <WrapPanel Margin="0,10,0,0">
+                    <ui:Button x:Name="PlayBtn" Icon="{ui:SymbolIcon Play24}" Click="OnPlayPause" ToolTip="Lecture / pause (clic sur l'image)" Margin="0,0,8,6" Padding="10,5" />
+                    <TextBlock x:Name="TimeText" Text="0:00.0 / 0:00.0" VerticalAlignment="Center" FontFamily="Consolas" Margin="0,0,22,6" MinWidth="130" />
+                    <TextBlock Text="Début" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,6,6" />
+                    <ui:TextBox x:Name="StartBox" Width="96" Margin="0,0,4,6" LostFocus="OnRangeTextCommitted" KeyDown="OnRangeKeyDown" ClearButtonEnabled="False" />
+                    <ui:Button Content="Ici" Click="OnSetStart" ToolTip="Le début de l'extrait est la position actuelle" Margin="0,0,18,6" Padding="10,5" />
+                    <TextBlock Text="Fin" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,6,6" />
+                    <ui:TextBox x:Name="EndBox" Width="96" Margin="0,0,4,6" LostFocus="OnRangeTextCommitted" KeyDown="OnRangeKeyDown" ClearButtonEnabled="False" />
+                    <ui:Button Content="Ici" Click="OnSetEnd" ToolTip="La fin de l'extrait est la position actuelle" Margin="0,0,18,6" Padding="10,5" />
+                    <ui:Button Content="Toute la vidéo" Click="OnResetRange" Margin="0,0,14,6" Padding="10,5" />
+                    <TextBlock x:Name="SelectionText" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,0,6" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Action et options -->
+        <Border Grid.Row="3" Style="{StaticResource Panel}" x:Name="OptionsPanel" IsEnabled="False">
+            <StackPanel>
+                <WrapPanel>
+                    <RadioButton x:Name="ActCut" Content="Couper" GroupName="act" Margin="0,0,18,0" Checked="OnActionChecked" Tag="{x:Static core:VideoAction.Couper}" />
+                    <RadioButton x:Name="ActCompress" Content="Compresser sous une taille" GroupName="act" Margin="0,0,18,0" Checked="OnActionChecked" Tag="{x:Static core:VideoAction.Compresser}" />
+                    <RadioButton x:Name="ActAudio" Content="Extraire le son" GroupName="act" Margin="0,0,18,0" Checked="OnActionChecked" Tag="{x:Static core:VideoAction.ExtraireLeSon}" />
+                    <RadioButton x:Name="ActGif" Content="Créer un GIF" GroupName="act" Checked="OnActionChecked" Tag="{x:Static core:VideoAction.Gif}" />
+                </WrapPanel>
+
+                <WrapPanel Margin="0,12,0,0" Visibility="{Binding S.Action, Converter={StaticResource EqVis}, ConverterParameter=Couper}">
+                    <CheckBox Content="Rapide, sans réencodage (la coupe tombe sur l'image clé la plus proche)" IsChecked="{Binding S.FastCut}" Margin="0,0,24,0" />
+                    <CheckBox Content="Sans le son" IsChecked="{Binding S.Mute}" />
+                </WrapPanel>
+
+                <StackPanel Margin="0,12,0,0" Visibility="{Binding S.Action, Converter={StaticResource EqVis}, ConverterParameter=Compresser}">
+                    <WrapPanel>
+                        <TextBlock Text="Taille visée (Mo)" Style="{StaticResource Label}" Margin="0,0,10,0" />
+                        <ui:NumberBox Width="130" Minimum="1" Maximum="4000" MaxDecimalPlaces="0" SpinButtonPlacementMode="Compact" Margin="0,0,10,0"
+                                      Value="{Binding S.TargetMb, Converter={StaticResource IntNum}, UpdateSourceTrigger=PropertyChanged}" />
+                        <ui:Button Content="10 Mo (Discord)" Tag="10" Click="OnPresetSize" Margin="0,0,4,0" Padding="10,5" />
+                        <ui:Button Content="25 Mo" Tag="25" Click="OnPresetSize" Margin="0,0,4,0" Padding="10,5" />
+                        <ui:Button Content="50 Mo" Tag="50" Click="OnPresetSize" Margin="0,0,4,0" Padding="10,5" />
+                        <ui:Button Content="100 Mo" Tag="100" Click="OnPresetSize" Margin="0,0,24,0" Padding="10,5" />
+                        <CheckBox Content="Sans le son" IsChecked="{Binding S.Mute}" />
+                    </WrapPanel>
+                    <TextBlock x:Name="PlanText" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                </StackPanel>
+
+                <WrapPanel Margin="0,12,0,0" Visibility="{Binding S.Action, Converter={StaticResource EqVis}, ConverterParameter=ExtraireLeSon}">
+                    <TextBlock Text="Format" Style="{StaticResource Label}" Margin="0,0,10,0" />
+                    <ComboBox Width="200" ItemsSource="{c:EnumValues {x:Type core:AudioOutput}}" SelectedItem="{Binding S.AudioFormat}" ItemTemplate="{StaticResource EnumItem}" />
+                </WrapPanel>
+
+                <StackPanel Margin="0,12,0,0" Visibility="{Binding S.Action, Converter={StaticResource EqVis}, ConverterParameter=Gif}">
+                    <WrapPanel>
+                        <TextBlock Text="Images par seconde" Style="{StaticResource Label}" Margin="0,0,10,0" />
+                        <ComboBox Width="90" ItemsSource="{Binding GifFpsChoices}" SelectedItem="{Binding S.GifFps}" Margin="0,0,24,0" />
+                        <TextBlock Text="Largeur maximale" Style="{StaticResource Label}" Margin="0,0,10,0" />
+                        <ComboBox Width="110" ItemsSource="{Binding GifWidthChoices}" SelectedItem="{Binding S.GifWidth}" ItemStringFormat="{}{0} px" />
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Un GIF n'a pas de son et devient vite lourd : gardez un extrait court (moins de 10 secondes)." />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Lancement et résultat -->
+        <DockPanel Grid.Row="4" Margin="0,4,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <ui:Button x:Name="CancelBtn" Content="Annuler" Click="OnCancel" Visibility="Collapsed" Margin="0,0,8,0" Height="40" />
+                <ui:Button x:Name="RunBtn" Content="Couper" Icon="{ui:SymbolIcon Play24}" Appearance="Primary" Height="40" MinWidth="170" Click="OnRun" IsEnabled="False" />
+            </StackPanel>
+            <StackPanel x:Name="ResultPanel" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center">
+                <ui:Button Content="Afficher" Icon="{ui:SymbolIcon FolderOpen24}" Click="OnShowResult" Margin="0,0,6,0" ToolTip="Afficher le fichier créé dans l'Explorateur" />
+                <ui:Button Content="Copier" Icon="{ui:SymbolIcon Copy24}" Click="OnCopyResult" Margin="0,0,6,0" ToolTip="Copier le fichier, à coller dans Discord ou l'Explorateur" />
+                <ui:Button Content="Lire" Icon="{ui:SymbolIcon Play24}" Click="OnOpenResult" ToolTip="Ouvrir avec le lecteur par défaut" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center" Margin="16,0">
+                <TextBlock x:Name="StatusText" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" />
+                <ProgressBar x:Name="Progress" Height="4" Maximum="1" Margin="0,6,0,0" Visibility="Collapsed" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</UserControl>

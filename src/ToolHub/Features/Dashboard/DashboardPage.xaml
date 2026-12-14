@@ -1,0 +1,133 @@
+<UserControl x:Class="ToolHub.Features.Dashboard.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:local="clr-namespace:ToolHub.Features.Dashboard">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel MaxWidth="1120">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:Button Content="Capture" Icon="{ui:SymbolIcon Screenshot24}" Click="OnQuickCapture" Margin="0,0,6,0" />
+                    <ui:Button Content="OCR" Icon="{ui:SymbolIcon ScanText24}" Click="OnQuickOcr" Margin="0,0,6,0" />
+                    <ui:Button Content="Pipette" Icon="{ui:SymbolIcon Eyedropper24}" Click="OnQuickColor" Margin="0,0,6,0" />
+                    <ui:Button Content="Note" Icon="{ui:SymbolIcon NoteAdd24}" Click="OnQuickNote" Margin="0,0,6,0" />
+                    <ui:Button Content="Nettoyer" Icon="{ui:SymbolIcon Broom24}" Appearance="Primary" Click="OnQuickClean" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{Binding Greeting}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{Binding SubGreeting}" Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Chiffres clés -->
+            <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,22,0,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Panel}" Margin="0,0,8,8" Padding="16,14">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Hint}" FontSize="13" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Value}" Style="{StaticResource BigNumber}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" Visibility="{Binding Detail, Converter={StaticResource NullVis}}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Activité -->
+                <Border Style="{StaticResource Panel}" Padding="18,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding ActivityTotal}" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                            <TextBlock Text="Activité des 30 derniers jours" FontWeight="SemiBold" FontSize="15" />
+                        </DockPanel>
+                        <TextBlock Text="Actions réalisées avec ToolHub par jour (captures, OCR, nettoyages, macros…)." Style="{StaticResource Hint}" Margin="0,2,0,10" />
+                        <local:BarChart Height="210" Points="{Binding Activity}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Outils les plus utilisés -->
+                <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="18,14">
+                    <StackPanel>
+                        <TextBlock Text="Outils les plus ouverts" FontWeight="SemiBold" FontSize="15" />
+                        <TextBlock Text="Rien pour l'instant." Style="{StaticResource Hint}" Margin="0,10,0,0" Visibility="{Binding TopTools.Count, Converter={StaticResource InvNullVis}}" />
+                        <ItemsControl ItemsSource="{Binding TopTools}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,5">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Style="{StaticResource Hint}" />
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DockPanel>
+                                        <ProgressBar Style="{StaticResource Meter}" Value="{Binding Fraction}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Disques -->
+                <Border Style="{StaticResource Panel}" Padding="18,14">
+                    <StackPanel>
+                        <TextBlock Text="Disques" FontWeight="SemiBold" FontSize="15" />
+                        <ItemsControl ItemsSource="{Binding Drives}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,6">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Style="{StaticResource Hint}" />
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DockPanel>
+                                        <ProgressBar Style="{StaticResource Meter}" Value="{Binding Fraction}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- État -->
+                <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="18,14">
+                    <StackPanel>
+                        <TextBlock Text="État" FontWeight="SemiBold" FontSize="15" />
+                        <ItemsControl ItemsSource="{Binding States}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,5">
+                                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="{Binding Icon}" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

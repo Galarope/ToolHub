@@ -1,0 +1,173 @@
+﻿<ui:FluentWindow x:Class="ToolHub.Features.Capture.ImageEditorWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Éditeur d'image — ToolHub" Width="1180" Height="800" MinWidth="820" MinHeight="520"
+                 WindowStartupLocation="CenterScreen" ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica" WindowCornerPreference="Round">
+    <ui:FluentWindow.Resources>
+        <Style x:Key="Tool" TargetType="RadioButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+            <Setter Property="GroupName" Value="Tools" />
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+        </Style>
+        <Style x:Key="Swatch" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="Colors" />
+            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="B" Width="24" Height="24" CornerRadius="12" BorderThickness="2" BorderBrush="Transparent" Padding="2">
+                            <Border CornerRadius="10" Background="{TemplateBinding Background}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </ui:FluentWindow.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Title="Éditeur d'image" x:Name="TitleBarControl" />
+
+        <!-- Barre d'outils -->
+        <Border Grid.Row="1" Padding="12,6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <DockPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="12,0,0,0">
+                    <ui:Button Icon="{ui:SymbolIcon ArrowUndo24}" ToolTip="Annuler (Ctrl+Z)" Click="OnUndo" Margin="0,0,4,0" x:Name="UndoBtn" />
+                    <ui:Button Icon="{ui:SymbolIcon ArrowRedo24}" ToolTip="Rétablir (Ctrl+Y)" Click="OnRedo" Margin="0,0,12,0" x:Name="RedoBtn" />
+                    <ui:Button Icon="{ui:SymbolIcon Pin24}" ToolTip="Épingler à l'écran (Ctrl+P) : l'image reste par-dessus vos fenêtres" Click="OnPin" Margin="0,0,4,0" />
+                    <ui:Button Content="Copier" Icon="{ui:SymbolIcon Copy24}" ToolTip="Copier l'image (Ctrl+C)" Click="OnCopy" Margin="0,0,4,0" />
+                    <ui:Button Content="Enregistrer" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" ToolTip="Enregistrer (Ctrl+S)" Click="OnSave" Margin="0,0,4,0" />
+                    <ui:Button Icon="{ui:SymbolIcon SaveEdit24}" ToolTip="Enregistrer sous… (Ctrl+Maj+S)" Click="OnSaveAs" />
+                </StackPanel>
+                <WrapPanel x:Name="ToolsPanel" Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Tool}" Tag="Arrow" IsChecked="True" ToolTip="Flèche (F)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="ArrowUpRight24" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Rect" ToolTip="Rectangle (R)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="Square24" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Ellipse" ToolTip="Ellipse (E)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="Circle24" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Pen" ToolTip="Crayon (P)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="Pen24" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Highlight" ToolTip="Surligneur (H)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="Highlight24" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Text" ToolTip="Texte (T)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="TextT24" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Number" ToolTip="Numéro d'étape (N)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="NumberCircle124" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Blur" ToolTip="Flou (B)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="Blur24" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Pixelate" ToolTip="Pixeliser (X)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="Grid24" /></RadioButton>
+                    <RadioButton Style="{StaticResource Tool}" Tag="Crop" ToolTip="Rogner (C)" Checked="OnToolChecked"><ui:SymbolIcon Symbol="Crop24" /></RadioButton>
+
+                    <Rectangle Width="1" Height="24" Margin="8,4" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                    <StackPanel x:Name="Swatches" Orientation="Horizontal" VerticalAlignment="Center" />
+                    <TextBlock Text="Épaisseur" VerticalAlignment="Center" Margin="10,0,6,0" Style="{StaticResource Hint}" />
+                    <Slider x:Name="ThicknessSlider" Width="110" Minimum="1" Maximum="20" Value="4" VerticalAlignment="Center" IsSnapToTickEnabled="True" TickFrequency="1" />
+                    <TextBlock Text="{Binding Value, ElementName=ThicknessSlider}" Width="22" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Zone de dessin -->
+            <Border x:Name="CanvasHost" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" ClipToBounds="True">
+                <Viewbox x:Name="Viewer" Stretch="Uniform" StretchDirection="DownOnly" Margin="16">
+                    <Grid x:Name="Surface" Cursor="Cross" Background="Transparent"
+                          MouseLeftButtonDown="OnSurfaceDown" MouseMove="OnSurfaceMove" MouseLeftButtonUp="OnSurfaceUp">
+                        <Grid.Effect>
+                            <DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.35" />
+                        </Grid.Effect>
+                        <Image x:Name="Picture" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <Canvas x:Name="Overlay" IsHitTestVisible="True" />
+                    </Grid>
+                </Viewbox>
+            </Border>
+
+            <!-- Ajustements -->
+            <Border Grid.Column="1" Width="250" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12">
+                    <StackPanel>
+                        <TextBlock Text="Transformer" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <UniformGrid Columns="4" Margin="0,0,0,6">
+                            <ui:Button Icon="{ui:SymbolIcon ArrowRotateCounterclockwise24}" ToolTip="Pivoter à gauche" Click="OnRotateLeft" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                            <ui:Button Icon="{ui:SymbolIcon ArrowRotateClockwise24}" ToolTip="Pivoter à droite" Click="OnRotateRight" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                            <ui:Button Icon="{ui:SymbolIcon FlipHorizontal24}" ToolTip="Miroir horizontal" Click="OnFlipH" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                            <ui:Button Icon="{ui:SymbolIcon FlipVertical24}" ToolTip="Miroir vertical" Click="OnFlipV" HorizontalAlignment="Stretch" />
+                        </UniformGrid>
+
+                        <TextBlock Text="Redimensionner" FontWeight="SemiBold" Margin="0,16,0,8" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <ui:NumberBox x:Name="WidthBox" MaxDecimalPlaces="0" Minimum="1" SpinButtonPlacementMode="Hidden" ValueChanged="OnWidthChanged" />
+                            <TextBlock Grid.Column="1" Text="×" VerticalAlignment="Center" Margin="6,0" />
+                            <ui:NumberBox Grid.Column="2" x:Name="HeightBox" MaxDecimalPlaces="0" Minimum="1" SpinButtonPlacementMode="Hidden" ValueChanged="OnHeightChanged" />
+                        </Grid>
+                        <CheckBox x:Name="KeepRatio" Content="Conserver les proportions" IsChecked="True" Margin="0,6,0,0" />
+                        <ui:Button Content="Appliquer la taille" Click="OnResize" Margin="0,6,0,0" HorizontalAlignment="Stretch" />
+
+                        <TextBlock Text="Couleurs" FontWeight="SemiBold" Margin="0,18,0,2" />
+                        <TextBlock Text="Aperçu en direct. Double-clic sur un curseur pour le remettre à zéro." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=BrightnessSlider, StringFormat={}{0:+0;-0;0}}" Style="{StaticResource Hint}" />
+                            <TextBlock Text="Luminosité" Style="{StaticResource Hint}" />
+                        </DockPanel>
+                        <Slider x:Name="BrightnessSlider" Minimum="-100" Maximum="100" Value="0" IsSnapToTickEnabled="True" TickFrequency="1"
+                                ValueChanged="OnAdjustChanged" MouseDoubleClick="OnSliderReset" />
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=ContrastSlider, StringFormat={}{0:+0;-0;0}}" Style="{StaticResource Hint}" />
+                            <TextBlock Text="Contraste" Style="{StaticResource Hint}" />
+                        </DockPanel>
+                        <Slider x:Name="ContrastSlider" Minimum="-100" Maximum="100" Value="0" IsSnapToTickEnabled="True" TickFrequency="1"
+                                ValueChanged="OnAdjustChanged" MouseDoubleClick="OnSliderReset" />
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=SaturationSlider, StringFormat={}{0:+0;-0;0}}" Style="{StaticResource Hint}" />
+                            <TextBlock Text="Saturation" Style="{StaticResource Hint}" />
+                        </DockPanel>
+                        <Slider x:Name="SaturationSlider" Minimum="-100" Maximum="100" Value="0" IsSnapToTickEnabled="True" TickFrequency="1"
+                                ValueChanged="OnAdjustChanged" MouseDoubleClick="OnSliderReset" />
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=WarmthSlider, StringFormat={}{0:+0;-0;0}}" Style="{StaticResource Hint}" />
+                            <TextBlock Text="Température (froid ↔ chaud)" Style="{StaticResource Hint}" />
+                        </DockPanel>
+                        <Slider x:Name="WarmthSlider" Minimum="-100" Maximum="100" Value="0" IsSnapToTickEnabled="True" TickFrequency="1"
+                                ValueChanged="OnAdjustChanged" MouseDoubleClick="OnSliderReset" />
+                        <ui:Button Content="Réinitialiser les couleurs" Icon="{ui:SymbolIcon ArrowReset24}" Click="OnResetSliders" Margin="0,8,0,0" HorizontalAlignment="Stretch" />
+                        <UniformGrid Columns="2" Margin="0,8,0,0">
+                            <ui:Button Content="Noir et blanc" Click="OnGrayscale" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                            <ui:Button Content="Sépia" Click="OnSepia" HorizontalAlignment="Stretch" />
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,4,0,0">
+                            <ui:Button Content="Netteté" Click="OnSharpen" Margin="0,0,4,0" HorizontalAlignment="Stretch" />
+                            <ui:Button Content="Inverser" Click="OnInvert" HorizontalAlignment="Stretch" />
+                        </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- Barre d'état -->
+        <Border Grid.Row="3" Padding="14,6" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <DockPanel>
+                <TextBlock x:Name="StatusRight" DockPanel.Dock="Right" Style="{StaticResource Hint}" />
+                <TextBlock x:Name="StatusLeft" Style="{StaticResource Hint}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</ui:FluentWindow>
