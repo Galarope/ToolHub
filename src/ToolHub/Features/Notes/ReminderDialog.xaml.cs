@@ -13,6 +13,7 @@ public partial class ReminderDialog : FluentWindow
     public ReminderDialog(Note note)
     {
         InitializeComponent();
+        WindowBackdropType = App.Backdrop;
         Wpf.Ui.Appearance.ApplicationThemeManager.Apply(this);
 
         var now = DateTime.Now;

@@ -19,6 +19,7 @@ public sealed class EnumLabelConverter : IValueConverter
     private static readonly Dictionary<string, string> Labels = new()
     {
         ["Systeme"] = "Système", ["Sombre"] = "Sombre", ["Clair"] = "Clair",
+        ["Mica"] = "Mica (discret)", ["MicaTeinte"] = "Mica teinté (couleurs du fond d'écran)", ["Acrylique"] = "Acrylique (translucide)",
         ["Gauche"] = "Gauche", ["Droit"] = "Droit", ["Milieu"] = "Milieu",
         ["Simple"] = "Simple", ["Double"] = "Double",
         ["JusquaArret"] = "Jusqu'à l'arrêt", ["NombreDeClics"] = "Nombre de clics", ["Duree"] = "Durée",

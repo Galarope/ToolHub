@@ -219,6 +219,8 @@ internal static partial class SelfTest
         await TestWinget(outDir, report);
         await TestPins(outDir, report);
         await TestReminders(outDir, report);
+        await TestAppearance(outDir, report);
+        await TestMenuAndTray(outDir, report);
 
         // Erreurs attrapées par le gestionnaire global pendant le test (invisibles autrement).
         try

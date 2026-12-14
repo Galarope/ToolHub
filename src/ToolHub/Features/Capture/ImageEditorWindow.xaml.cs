@@ -74,6 +74,7 @@ public partial class ImageEditorWindow : FluentWindow
         UpdateTitle();
         PreviewKeyDown += OnKey;
         Closing += OnClosingEditor;
+        WindowBackdropType = App.Backdrop;
         Wpf.Ui.Appearance.ApplicationThemeManager.Apply(this);
     }
 

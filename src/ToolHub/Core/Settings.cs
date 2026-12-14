@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace ToolHub.Core;
 
 public enum ThemeMode { Systeme, Sombre, Clair }
+public enum BackdropKind { Mica, MicaTeinte, Acrylique }
 public enum MouseButtonKind { Gauche, Droit, Milieu }
 public enum ClickKind { Simple, Double }
 public enum RepeatMode { JusquaArret, NombreDeClics, Duree }
@@ -33,6 +34,17 @@ public sealed partial class GeneralSettings : ObservableObject
     [ObservableProperty] private bool _startMinimized;
     [ObservableProperty] private bool _closeToTray = true;
     [ObservableProperty] private ThemeMode _theme = ThemeMode.Systeme;
+    /// <summary>Couleur d'accentuation « #RRGGBB » ; vide : celle de Windows.</summary>
+    [ObservableProperty] private string _accentColor = "";
+    /// <summary>Icônes de la navigation et du tableau de bord colorées par catégorie.</summary>
+    [ObservableProperty] private bool _colorfulIcons = true;
+    [ObservableProperty] private BackdropKind _backdrop = BackdropKind.Mica;
+    /// <summary>Menu latéral réduit aux icônes.</summary>
+    [ObservableProperty] private bool _compactNav;
+    /// <summary>Outils épinglés en haut du menu, dans l'ordre choisi (clés de navigation).</summary>
+    public ObservableCollection<string> FavoriteTools { get; set; } = [];
+    /// <summary>Outils retirés du menu (toujours accessibles par la palette de commandes).</summary>
+    public ObservableCollection<string> HiddenTools { get; set; } = [];
     [ObservableProperty] private bool _showNotifications = true;
     [ObservableProperty] private Hotkey _openHubHotkey = new();
     [ObservableProperty] private Hotkey _paletteHotkey = new(ModifierKeys.Control | ModifierKeys.Alt, Key.T);
@@ -310,6 +322,8 @@ public sealed class AppSettings
         foreach (var section in new ObservableObject[] { General, AutoClicker, GameGuard, Capture, Ocr, ColorPicker, Notes, Downloads, Cleaner, Duplicates, Optimizer, Converter, VideoTools, Rename, Clipboard, PdfTools, Updates })
             section.PropertyChanged += OnChanged;
         Updates.Ignored.CollectionChanged += OnCollectionChanged;
+        General.FavoriteTools.CollectionChanged += OnCollectionChanged;
+        General.HiddenTools.CollectionChanged += OnCollectionChanged;
         GameGuard.Processes.CollectionChanged += OnCollectionChanged;
         ColorPicker.History.CollectionChanged += OnCollectionChanged;
         Cleaner.SelectedCategories.CollectionChanged += OnCollectionChanged;

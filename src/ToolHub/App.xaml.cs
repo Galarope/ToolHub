@@ -128,6 +128,8 @@ public partial class App : Application
         Settings.General.PropertyChanged += OnGeneralChanged;
         AutoClicker.StateChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayState);
         Downloads.StateChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayState);
+        Recorder.StateChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayState);
+        Macros.RunningChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayState);
         Tray.OpenRequested += (_, _) => Shell.ShowAndActivate();
 
         int st = Array.IndexOf(e.Args, "--selftest");
@@ -287,30 +289,60 @@ public partial class App : Application
         Tray.AddItem("Quitter", SymbolRegular.Dismiss24, Quit);
     }
 
-    private void UpdateTrayState()
+    /// <summary>Menu, info-bulle et pastille de l'icône selon ce qui tourne (vidéo en rouge, auto-clicker ou macro en orange).</summary>
+    internal void UpdateTrayState()
     {
         if (_trayAutoClicker != null) _trayAutoClicker.IsChecked = AutoClicker.IsRunning;
         if (_trayDownloads != null) _trayDownloads.IsChecked = Downloads.IsWatching;
-        Tray.SetTooltip(AutoClicker.IsRunning ? "ToolHub : auto-clicker en marche" : "ToolHub");
+
+        var running = Macros.Macros.Where(Macros.IsRunning).Select(m => m.Name).ToList();
+        var active = new List<string>();
+        if (Recorder.IsRecording) active.Add("enregistrement vidéo");
+        if (AutoClicker.IsRunning) active.Add("auto-clicker en marche");
+        if (running.Count == 1) active.Add($"macro « {running[0]} »");
+        else if (running.Count > 1) active.Add($"{running.Count} macros en cours");
+        Tray.SetTooltip(active.Count == 0 ? "ToolHub" : "ToolHub : " + string.Join(", ", active));
+        Tray.SetBadge(Recorder.IsRecording ? TrayService.RecordingBadge
+            : AutoClicker.IsRunning || running.Count > 0 ? TrayService.AutomationBadge
+            : null);
     }
 
     // ---------- Thème et démarrage ----------
+    /// <summary>Fond choisi pour les fenêtres ToolHub (principale, éditeur, dialogues).</summary>
+    public static WindowBackdropType Backdrop => Settings.General.Backdrop switch
+    {
+        BackdropKind.MicaTeinte => WindowBackdropType.Tabbed,
+        BackdropKind.Acrylique => WindowBackdropType.Acrylic,
+        _ => WindowBackdropType.Mica,
+    };
+
+    /// <summary>Thème clair/sombre, couleur d'accentuation, fond des fenêtres et couleurs des catégories.</summary>
     public static void ApplyTheme()
     {
-        switch (Settings.General.Theme)
+        var g = Settings.General;
+        switch (g.Theme)
         {
-            case ToolHub.Core.ThemeMode.Sombre: ApplicationThemeManager.Apply(ApplicationTheme.Dark, WindowBackdropType.Mica, true); break;
-            case ToolHub.Core.ThemeMode.Clair: ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica, true); break;
+            case ToolHub.Core.ThemeMode.Sombre: ApplicationThemeManager.Apply(ApplicationTheme.Dark, Backdrop, true); break;
+            case ToolHub.Core.ThemeMode.Clair: ApplicationThemeManager.Apply(ApplicationTheme.Light, Backdrop, true); break;
             default: ApplicationThemeManager.ApplySystemTheme(true); break;
         }
-        if (Shell is not null) ApplicationThemeManager.Apply(Shell);
+        // Le thème vient de remettre l'accent de Windows : on applique celui choisi par-dessus.
+        if (ThemePalette.TryParse(g.AccentColor, out var accent))
+            ApplicationAccentColorManager.Apply(accent, ApplicationThemeManager.GetAppTheme());
+        foreach (var w in Current.Windows.OfType<FluentWindow>())
+        {
+            w.WindowBackdropType = Backdrop;
+            ApplicationThemeManager.Apply(w);
+        }
+        ThemePalette.Refresh();
     }
 
     private void OnGeneralChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
-            case nameof(GeneralSettings.Theme): ApplyTheme(); break;
+            case nameof(GeneralSettings.Theme) or nameof(GeneralSettings.AccentColor) or nameof(GeneralSettings.ColorfulIcons) or nameof(GeneralSettings.Backdrop):
+                ApplyTheme(); break;
             case nameof(GeneralSettings.StartWithWindows): SyncStartupTask(); break;
             case nameof(GeneralSettings.ExplorerMenu): SyncExplorerMenu(); break;
         }

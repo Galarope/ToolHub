@@ -18,9 +18,6 @@
             <c:SettingRow Header="La croix réduit dans la zone de notification" Description="Les raccourcis restent actifs. Quittez via le menu de l'icône." Icon="Dismiss24">
                 <ui:ToggleSwitch IsChecked="{Binding G.CloseToTray}" />
             </c:SettingRow>
-            <c:SettingRow Header="Thème" Icon="Color24">
-                <ComboBox Width="200" ItemsSource="{c:EnumValues {x:Type core:ThemeMode}}" SelectedItem="{Binding G.Theme}" ItemTemplate="{StaticResource EnumItem}" />
-            </c:SettingRow>
             <c:SettingRow Header="Notifications" Description="Confirmations après une capture, un OCR, un nettoyage… Les alertes restent affichées." Icon="Info24">
                 <ui:ToggleSwitch IsChecked="{Binding G.ShowNotifications}" />
             </c:SettingRow>
@@ -28,6 +25,75 @@
                           Description="Sous-menu « ToolHub » sur les fichiers et les dossiers : convertir, optimiser, OCR, PDF (fusionner, organiser les pages, compresser), outils vidéo, renommage en lot. Sous Windows 11, il est dans « Afficher d'autres options » (ou Maj + clic droit).">
                 <ui:ToggleSwitch IsChecked="{Binding G.ExplorerMenu}" />
             </c:SettingRow>
+
+            <TextBlock Text="Apparence" Style="{StaticResource SectionTitle}" />
+            <c:SettingRow Header="Thème" Icon="DarkTheme24">
+                <ComboBox Width="200" ItemsSource="{c:EnumValues {x:Type core:ThemeMode}}" SelectedItem="{Binding G.Theme}" ItemTemplate="{StaticResource EnumItem}" />
+            </c:SettingRow>
+            <Border Style="{StaticResource Row}">
+                <StackPanel>
+                    <DockPanel>
+                        <ui:SymbolIcon Symbol="PaintBrush24" FontSize="20" Margin="0,0,16,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Couleur d'accentuation" Style="{StaticResource Label}" />
+                            <TextBlock Text="Boutons, interrupteurs, sélection du menu et graphique d'activité. La première pastille suit la couleur de Windows."
+                                       Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <WrapPanel x:Name="AccentSwatches" Margin="36,12,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="36,4,0,2">
+                        <TextBlock Text="Couleur personnalisée" Style="{StaticResource Label}" Margin="0,0,10,0" />
+                        <ui:TextBox x:Name="AccentHex" Width="130" PlaceholderText="#RRGGBB" MaxLength="7" TextChanged="OnAccentHexChanged" />
+                        <ui:Button Icon="{ui:SymbolIcon Eyedropper24}" ToolTip="Prendre une couleur à l'écran" Click="OnAccentPick" Margin="6,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <c:SettingRow Header="Icônes en couleur" Description="Une couleur par catégorie d'outils dans le menu et sur le tableau de bord." Icon="Color24">
+                <ui:ToggleSwitch IsChecked="{Binding G.ColorfulIcons}" />
+            </c:SettingRow>
+            <c:SettingRow Header="Fond des fenêtres" Description="Mica teinté et Acrylique laissent davantage transparaître les couleurs de votre fond d'écran." Icon="Window24">
+                <ComboBox Width="300" ItemsSource="{c:EnumValues {x:Type core:BackdropKind}}" SelectedItem="{Binding G.Backdrop}" ItemTemplate="{StaticResource EnumItem}" />
+            </c:SettingRow>
+
+            <TextBlock Text="Menu" Style="{StaticResource SectionTitle}" />
+            <c:SettingRow Header="Menu compact" Description="Le menu n'affiche que les icônes ; le nom de l'outil apparaît au survol." Icon="PanelLeft24">
+                <ui:ToggleSwitch IsChecked="{Binding G.CompactNav}" />
+            </c:SettingRow>
+            <Border Style="{StaticResource Panel}" Padding="18,12">
+                <StackPanel>
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Content="Rétablir le menu par défaut" Icon="{ui:SymbolIcon ArrowReset24}" Click="OnResetMenu" VerticalAlignment="Center" />
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Outils du menu" Style="{StaticResource Label}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                       Text="Les favoris s'affichent en haut du menu (clic droit sur un favori pour changer l'ordre). Un outil retiré du menu reste accessible par la palette de commandes." />
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding MenuRows}" Margin="0,10,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="140" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                   Foreground="{Binding Group, Converter={StaticResource CatBrush}}" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" />
+                                        <TextBlock Text="{Binding Group}" Style="{StaticResource Hint}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="2" Content="Favori" IsChecked="{Binding IsFavorite}" />
+                                    <CheckBox Grid.Column="3" Content="Dans le menu" IsChecked="{Binding IsShown}" IsEnabled="{Binding CanHide}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
 
             <TextBlock Text="Raccourcis clavier globaux" Style="{StaticResource SectionTitle}" />
             <TextBlock Style="{StaticResource Hint}" Margin="0,-4,0,10"

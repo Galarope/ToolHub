@@ -30,6 +30,7 @@ public sealed class BarChart : FrameworkElement
         ToolTipService.SetInitialShowDelay(this, 0);
         ToolTipService.SetBetweenShowDelay(this, 0);
         ApplicationThemeManager.Changed += (_, _) => InvalidateVisual();
+        Core.ThemePalette.Changed += (_, _) => InvalidateVisual();
     }
 
     private static bool Dark => ApplicationThemeManager.GetAppTheme() != ApplicationTheme.Light;
@@ -55,7 +56,8 @@ public sealed class BarChart : FrameworkElement
 
         var textBrush = Res("TextFillColorSecondaryBrush", Colors.Gray);
         var gridBrush = Res("DividerStrokeColorDefaultBrush", Color.FromArgb(40, 128, 128, 128));
-        var series = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Dark ? "#338ced" : "#257de0"));
+        // Barres à la couleur d'accentuation choisie.
+        var series = Res("AccentFillColorDefaultBrush", (Color)ColorConverter.ConvertFromString(Dark ? "#338ced" : "#257de0"));
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var tf = new Typeface("Segoe UI");
 

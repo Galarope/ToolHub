@@ -31,8 +31,12 @@
                         <Border Style="{StaticResource Panel}" Margin="0,0,8,8" Padding="16,14">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,8,0" />
-                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Hint}" FontSize="13" />
+                                    <Border Width="28" Height="28" CornerRadius="6" Margin="0,0,10,0"
+                                            Background="{Binding Category, Converter={StaticResource CatBrush}, ConverterParameter=Tint}">
+                                        <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{Binding Category, Converter={StaticResource CatBrush}}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Hint}" FontSize="13" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding Value}" Style="{StaticResource BigNumber}" Margin="0,6,0,0" />
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" Visibility="{Binding Detail, Converter={StaticResource NullVis}}" />

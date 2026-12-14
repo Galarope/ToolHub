@@ -98,7 +98,9 @@ internal static partial class SelfTest
             int fired2 = App.Notes.CheckReminders(t);
             bool advanced = note.Reminder == due.AddDays(1) && note.ReminderRepeat == ReminderRepeat.ChaqueJour;
             int fired3 = App.Notes.CheckReminders(t);
-            report.AppendLine(fired1 == 1 && onceCleared && fired2 == 1 && advanced && fired3 == 0 && note.IsOpen
+            // Jeu protégé au premier plan : la note attend volontairement la fin du jeu pour s'ouvrir.
+            bool shown = note.IsOpen || App.Guard.BlockingGame() is not null;
+            report.AppendLine(fired1 == 1 && onceCleared && fired2 == 1 && advanced && fired3 == 0 && shown
                 ? "[RAPPELS OK] déclenchement, répétition, note ouverte"
                 : $"[RAPPELS KO] déclenchés {fired1}/{fired2}/{fired3}, unique effacé {onceCleared}, quotidien avancé {advanced} ({note.Reminder:dd/MM HH:mm}), note ouverte {note.IsOpen}");
 

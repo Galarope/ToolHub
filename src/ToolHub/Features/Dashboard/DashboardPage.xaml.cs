@@ -8,7 +8,7 @@ using Wpf.Ui.Controls;
 
 namespace ToolHub.Features.Dashboard;
 
-public sealed record StatTile(SymbolRegular Icon, string Label, string Value, string? Detail = null);
+public sealed record StatTile(SymbolRegular Icon, string Category, string Label, string Value, string? Detail = null);
 public sealed record MeterRow(string Name, string Detail, double Fraction, long Count = 0);
 public sealed record StateRow(SymbolRegular Icon, string Label, string Value);
 
@@ -45,22 +45,22 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         Tiles =
         [
-            new(SymbolRegular.CursorClick24, "Clics automatiques", N(StatKeys.Clicks), Today(StatKeys.Clicks)),
-            new(SymbolRegular.Screenshot24, "Captures d'écran", N(StatKeys.Screenshots), Today(StatKeys.Screenshots)),
-            new(SymbolRegular.Video24, "Vidéos enregistrées", N(StatKeys.Videos), Today(StatKeys.Videos)),
-            new(SymbolRegular.ScanText24, "Textes copiés (OCR)", N(StatKeys.Ocr), Today(StatKeys.Ocr)),
-            new(SymbolRegular.Broom24, "Espace libéré", Format.Bytes(st.Get(StatKeys.CleanerBytes)), $"{N(StatKeys.CleanerRuns)} nettoyage(s)"),
-            new(SymbolRegular.ArrowDownload24, "Fichiers rangés", N(StatKeys.FilesSorted), Today(StatKeys.FilesSorted)),
-            new(SymbolRegular.DocumentCopy24, "Doublons supprimés", N(StatKeys.DuplicatesRemoved), Format.Bytes(st.Get(StatKeys.DuplicatesBytes)) + " récupérés"),
-            new(SymbolRegular.Sparkle24, "Images optimisées", N(StatKeys.ImagesOptimized), Format.Bytes(st.Get(StatKeys.OptimizerBytesSaved)) + " économisés"),
-            new(SymbolRegular.Eyedropper24, "Couleurs prélevées", N(StatKeys.Colors), Today(StatKeys.Colors)),
-            new(SymbolRegular.ArrowSync24, "Fichiers convertis", N(StatKeys.Conversions), Today(StatKeys.Conversions)),
-            new(SymbolRegular.VideoClip24, "Vidéos retouchées", N(StatKeys.VideoEdits), Today(StatKeys.VideoEdits)),
-            new(SymbolRegular.Rename24, "Fichiers renommés", N(StatKeys.FilesRenamed), Today(StatKeys.FilesRenamed)),
-            new(SymbolRegular.Keyboard24, "Macros exécutées", N(StatKeys.MacrosRun), Today(StatKeys.MacrosRun)),
-            new(SymbolRegular.Note24, "Notes créées", N(StatKeys.NotesCreated), Today(StatKeys.NotesCreated)),
-            new(SymbolRegular.DataTreemap24, "Analyses de disque", N(StatKeys.DiskScans), Today(StatKeys.DiskScans)),
-            new(SymbolRegular.Flash24, "Raccourcis utilisés", N(StatKeys.HotkeysUsed), Today(StatKeys.HotkeysUsed)),
+            new(SymbolRegular.CursorClick24, "Automatisation", "Clics automatiques", N(StatKeys.Clicks), Today(StatKeys.Clicks)),
+            new(SymbolRegular.Screenshot24, "Écran", "Captures d'écran", N(StatKeys.Screenshots), Today(StatKeys.Screenshots)),
+            new(SymbolRegular.Video24, "Écran", "Vidéos enregistrées", N(StatKeys.Videos), Today(StatKeys.Videos)),
+            new(SymbolRegular.ScanText24, "Écran", "Textes copiés (OCR)", N(StatKeys.Ocr), Today(StatKeys.Ocr)),
+            new(SymbolRegular.Broom24, "Fichiers", "Espace libéré", Format.Bytes(st.Get(StatKeys.CleanerBytes)), $"{N(StatKeys.CleanerRuns)} nettoyage(s)"),
+            new(SymbolRegular.ArrowDownload24, "Fichiers", "Fichiers rangés", N(StatKeys.FilesSorted), Today(StatKeys.FilesSorted)),
+            new(SymbolRegular.DocumentCopy24, "Fichiers", "Doublons supprimés", N(StatKeys.DuplicatesRemoved), Format.Bytes(st.Get(StatKeys.DuplicatesBytes)) + " récupérés"),
+            new(SymbolRegular.Sparkle24, "Images, PDF & vidéo", "Images optimisées", N(StatKeys.ImagesOptimized), Format.Bytes(st.Get(StatKeys.OptimizerBytesSaved)) + " économisés"),
+            new(SymbolRegular.Eyedropper24, "Écran", "Couleurs prélevées", N(StatKeys.Colors), Today(StatKeys.Colors)),
+            new(SymbolRegular.ArrowSync24, "Images, PDF & vidéo", "Fichiers convertis", N(StatKeys.Conversions), Today(StatKeys.Conversions)),
+            new(SymbolRegular.VideoClip24, "Images, PDF & vidéo", "Vidéos retouchées", N(StatKeys.VideoEdits), Today(StatKeys.VideoEdits)),
+            new(SymbolRegular.Rename24, "Fichiers", "Fichiers renommés", N(StatKeys.FilesRenamed), Today(StatKeys.FilesRenamed)),
+            new(SymbolRegular.Keyboard24, "Automatisation", "Macros exécutées", N(StatKeys.MacrosRun), Today(StatKeys.MacrosRun)),
+            new(SymbolRegular.Note24, "Écran", "Notes créées", N(StatKeys.NotesCreated), Today(StatKeys.NotesCreated)),
+            new(SymbolRegular.DataTreemap24, "Fichiers", "Analyses de disque", N(StatKeys.DiskScans), Today(StatKeys.DiskScans)),
+            new(SymbolRegular.Flash24, "Accueil", "Raccourcis utilisés", N(StatKeys.HotkeysUsed), Today(StatKeys.HotkeysUsed)),
         ];
 
         var days = Enumerable.Range(0, 30).Select(i => DateTime.Today.AddDays(i - 29)).ToList();
@@ -76,7 +76,9 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         var opens = st.Data.ToolOpens.Where(kv => kv.Key != "dashboard").OrderByDescending(kv => kv.Value).Take(6).ToList();
         long maxOpen = opens.Count > 0 ? opens[0].Value : 1;
-        TopTools = opens.Select(kv => new MeterRow(ToolNames.GetValueOrDefault(kv.Key, kv.Key), "", (double)kv.Value / maxOpen, kv.Value)).ToList();
+        // Nom court si on en a un, sinon le titre de la navigation (outils ajoutés depuis).
+        string ToolName(string key) => ToolNames.TryGetValue(key, out var n) ? n : App.NavEntries.FirstOrDefault(e => e.Key == key)?.Title ?? key;
+        TopTools = opens.Select(kv => new MeterRow(ToolName(kv.Key), "", (double)kv.Value / maxOpen, kv.Value)).ToList();
 
         Drives = DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed).Select(d =>
         {
