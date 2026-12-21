@@ -19,6 +19,7 @@ using ToolHub.Features.Ocr;
 using ToolHub.Features.Optimizer;
 using ToolHub.Features.Palette;
 using ToolHub.Features.PdfTools;
+using ToolHub.Features.PowerTimer;
 using ToolHub.Features.Rename;
 using ToolHub.Features.Video;
 using ToolHub.Features.SettingsPage;
@@ -47,6 +48,7 @@ public partial class App : Application
     public static DownloadSorterService Downloads { get; private set; } = null!;
     public static CleanerService Cleaner { get; private set; } = null!;
     public static ClipHistoryService ClipHistory { get; private set; } = null!;
+    public static PowerTimerService PowerTimer { get; private set; } = null!;
     public static IReadOnlyList<NavEntry> NavEntries { get; private set; } = [];
     public static MainWindow Shell { get; private set; } = null!;
     public static UpdateService? Updates { get; private set; }
@@ -54,7 +56,7 @@ public partial class App : Application
 
     private Mutex? _mutex;
     private EventWaitHandle? _showEvent;
-    private System.Windows.Controls.MenuItem? _trayAutoClicker, _trayDownloads;
+    private System.Windows.Controls.MenuItem? _trayAutoClicker, _trayDownloads, _trayPowerCancel;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -114,6 +116,7 @@ public partial class App : Application
         Downloads = new DownloadSorterService(Settings.Downloads);
         Cleaner = new CleanerService(Settings.Cleaner);
         ClipHistory = new ClipHistoryService(Settings.Clipboard);
+        PowerTimer = new PowerTimerService(Settings.PowerTimer);
 
         var nav = BuildNavigation();
         NavEntries = nav;
@@ -130,6 +133,7 @@ public partial class App : Application
         Downloads.StateChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayState);
         Recorder.StateChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayState);
         Macros.RunningChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayState);
+        PowerTimer.StateChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayState);
         Tray.OpenRequested += (_, _) => Shell.ShowAndActivate();
 
         int st = Array.IndexOf(e.Args, "--selftest");
@@ -166,6 +170,7 @@ public partial class App : Application
         Notes.StartReminders();
         Downloads.ApplySettings();
         Cleaner.StartAutoCleanTimer();
+        PowerTimer.Restore();
         ScheduleSoftwareUpdateCheck();
         UpdateTrayState();
         SyncStartupTask();
@@ -207,6 +212,7 @@ public partial class App : Application
         new("pdftools", "Outils PDF", SymbolRegular.DocumentPdf24, "Images, PDF & vidéo", () => new PdfToolsPage()),
         new("video", "Outils vidéo", SymbolRegular.VideoClip24, "Images, PDF & vidéo", () => new VideoToolsPage()),
         new("appupdates", "Mises à jour logiciels", SymbolRegular.ArrowCircleUp24, "Système", () => new AppUpdatesPage()),
+        new("powertimer", "Minuteur d'arrêt", SymbolRegular.Power24, "Système", () => new PowerTimerPage()),
         new("settings", "Paramètres", SymbolRegular.Settings24, "", () => new SettingsPage()),
     ];
 
@@ -285,6 +291,8 @@ public partial class App : Application
         _trayAutoClicker = Tray.AddCheckItem("Auto-clicker actif", SymbolRegular.CursorClick24, () => AutoClicker.Toggle(fromUi: false));
         _trayDownloads = Tray.AddCheckItem("Tri des téléchargements", SymbolRegular.ArrowDownload24, () => Settings.Downloads.Enabled = !Settings.Downloads.Enabled);
         Tray.AddItem("Nettoyer maintenant", SymbolRegular.Broom24, () => _ = Cleaner.CleanSelectedAsync(notify: true));
+        Tray.AddItem("Programmer l'arrêt du PC…", SymbolRegular.Power24, () => { Shell.ShowAndActivate(); Shell.Navigate("powertimer"); });
+        _trayPowerCancel = Tray.AddItem("Annuler l'arrêt programmé", SymbolRegular.TimerOff24, () => PowerTimer.Cancel());
         Tray.AddSeparator();
         Tray.AddItem("Quitter", SymbolRegular.Dismiss24, Quit);
     }
@@ -301,6 +309,13 @@ public partial class App : Application
         if (AutoClicker.IsRunning) active.Add("auto-clicker en marche");
         if (running.Count == 1) active.Add($"macro « {running[0]} »");
         else if (running.Count > 1) active.Add($"{running.Count} macros en cours");
+        var planned = PowerTimer.Summary;
+        if (planned is not null) active.Add(planned);
+        if (_trayPowerCancel != null)
+        {
+            _trayPowerCancel.Header = "Annuler : " + planned;
+            _trayPowerCancel.Visibility = planned is null ? Visibility.Collapsed : Visibility.Visible;
+        }
         Tray.SetTooltip(active.Count == 0 ? "ToolHub" : "ToolHub : " + string.Join(", ", active));
         Tray.SetBadge(Recorder.IsRecording ? TrayService.RecordingBadge
             : AutoClicker.IsRunning || running.Count > 0 ? TrayService.AutomationBadge
@@ -427,6 +442,8 @@ public partial class App : Application
     // ---------- Sortie ----------
     public static void Quit()
     {
+        // Quitter annule l'arrêt programmé ; une mise à jour le garde (ApplyUpdate ne passe pas par ici).
+        PowerTimer?.Cancel(notify: false);
         SaveAndRelease();
         Shell?.CloseForReal();
         Current.Shutdown();

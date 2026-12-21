@@ -97,6 +97,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             new(SymbolRegular.ShieldTask24, "Protection des jeux", !App.Settings.GameGuard.Enabled ? "Désactivée" : games.Count > 0 ? "Jeu détecté : " + games[0] : "Active"),
             new(SymbolRegular.Note24, "Notes", $"{App.Notes.Notes.Count} ({App.Notes.Notes.Count(n => n.IsOpen)} affichées)"),
             new(SymbolRegular.Broom24, "Dernier nettoyage", App.Settings.Cleaner.LastClean is { } lc ? lc.ToString("dd/MM/yyyy") : "Jamais"),
+            new(SymbolRegular.Power24, "Minuteur d'arrêt", App.PowerTimer.Summary is { } planned ? char.ToUpper(planned[0]) + planned[1..] : "Rien de programmé"),
         ];
     }
 

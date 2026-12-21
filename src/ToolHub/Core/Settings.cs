@@ -27,6 +27,7 @@ public enum NameCase { Inchangee, Minuscules, Majuscules, Titre }
 public enum RenameSort { OrdreAjout, Nom, DatePriseDeVue, DateModification, Taille }
 public enum PdfImageQuality { Inchangees, Standard150, Ecran96 }
 public enum PdfSplitMode { UneParPage, ParGroupes, Plages }
+public enum PowerAction { Arreter, Redemarrer, Veille, VeilleProlongee }
 
 public sealed partial class GeneralSettings : ObservableObject
 {
@@ -80,6 +81,22 @@ public sealed partial class UpdatesSettings : ObservableObject
     [ObservableProperty] private DateTime? _lastCheck;
     /// <summary>Identifiants winget à ne plus proposer.</summary>
     public ObservableCollection<string> Ignored { get; set; } = [];
+}
+
+public sealed partial class PowerTimerSettings : ObservableObject
+{
+    [ObservableProperty] private PowerAction _action = PowerAction.Arreter;
+    /// <summary>À une heure précise plutôt que dans un nombre de minutes.</summary>
+    [ObservableProperty] private bool _atTime;
+    [ObservableProperty] private int _minutes = 60;
+    /// <summary>Heure choisie, « HH:mm ».</summary>
+    [ObservableProperty] private string _time = "23:00";
+    /// <summary>Ferme les applications sans attendre (arrêt et redémarrage) : le travail non enregistré est perdu.</summary>
+    [ObservableProperty] private bool _forceClose;
+    /// <summary>Programmation en cours, gardée pour la reprendre après une relance de ToolHub (mise à jour).</summary>
+    [ObservableProperty] private DateTime? _scheduledAt;
+    [ObservableProperty] private PowerAction _scheduledAction;
+    [ObservableProperty] private bool _scheduledForce;
 }
 
 public sealed partial class AutoClickerSettings : ObservableObject
@@ -292,6 +309,7 @@ public sealed class AppSettings
     public ClipboardSettings Clipboard { get; set; } = new();
     public PdfToolsSettings PdfTools { get; set; } = new();
     public UpdatesSettings Updates { get; set; } = new();
+    public PowerTimerSettings PowerTimer { get; set; } = new();
 
     private const string FileName = "settings.json";
     private Debouncer? _saver;
@@ -319,7 +337,7 @@ public sealed class AppSettings
     private void Attach()
     {
         _saver = new Debouncer(TimeSpan.FromMilliseconds(600), () => JsonStore.Save(FileName, this));
-        foreach (var section in new ObservableObject[] { General, AutoClicker, GameGuard, Capture, Ocr, ColorPicker, Notes, Downloads, Cleaner, Duplicates, Optimizer, Converter, VideoTools, Rename, Clipboard, PdfTools, Updates })
+        foreach (var section in new ObservableObject[] { General, AutoClicker, GameGuard, Capture, Ocr, ColorPicker, Notes, Downloads, Cleaner, Duplicates, Optimizer, Converter, VideoTools, Rename, Clipboard, PdfTools, Updates, PowerTimer })
             section.PropertyChanged += OnChanged;
         Updates.Ignored.CollectionChanged += OnCollectionChanged;
         General.FavoriteTools.CollectionChanged += OnCollectionChanged;

@@ -6,6 +6,12 @@ namespace ToolHub.Core;
 /// <summary>Appels Win32 utilisés par l'application. Tout reste en mode utilisateur (aucun pilote, aucune injection).</summary>
 internal static partial class Native
 {
+    // ---------- Alimentation ----------
+    /// <summary>Veille (hibernate = false) ou veille prolongée (true). Rend la main au réveil.</summary>
+    [LibraryImport("powrprof.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool SetSuspendState([MarshalAs(UnmanagedType.U1)] bool hibernate, [MarshalAs(UnmanagedType.U1)] bool force, [MarshalAs(UnmanagedType.U1)] bool wakeupEventsDisabled);
+
     // ---------- Raccourcis globaux ----------
     public const int WM_HOTKEY = 0x0312;
     public const uint MOD_ALT = 0x1, MOD_CONTROL = 0x2, MOD_SHIFT = 0x4, MOD_WIN = 0x8, MOD_NOREPEAT = 0x4000;

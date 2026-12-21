@@ -51,11 +51,12 @@ public sealed class TrayService : IDisposable
         };
     }
 
-    public void AddItem(string header, SymbolRegular icon, Action action, string? gesture = null)
+    public MenuItem AddItem(string header, SymbolRegular icon, Action action, string? gesture = null)
     {
         var item = new MenuItem { Header = header, Icon = new SymbolIcon(icon), InputGestureText = gesture ?? "" };
         item.Click += (_, _) => action();
         _menu.Items.Add(item);
+        return item;
     }
 
     public MenuItem AddCheckItem(string header, SymbolRegular icon, Action action)

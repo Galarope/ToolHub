@@ -37,6 +37,7 @@ public sealed class EnumLabelConverter : IValueConverter
         ["Inchangee"] = "Inchangée", ["Minuscules"] = "minuscules", ["Majuscules"] = "MAJUSCULES", ["Titre"] = "Première Lettre En Majuscule",
         ["Inchangees"] = "Images inchangées", ["Standard150"] = "Images réduites (150 ppp)", ["Ecran96"] = "Images très réduites (96 ppp, écran)",
         ["UneParPage"] = "Un fichier par page", ["ParGroupes"] = "Par groupes de pages", ["Plages"] = "Selon des plages (1-3, 4-6…)",
+        ["Arreter"] = "Arrêter le PC", ["Redemarrer"] = "Redémarrer le PC", ["Veille"] = "Mettre en veille", ["VeilleProlongee"] = "Veille prolongée",
         ["OrdreAjout"] = "Ordre d'ajout", ["Nom"] = "Nom", ["DatePriseDeVue"] = "Date de prise de vue", ["DateModification"] = "Date de modification", ["Taille"] = "Taille",
     };
 

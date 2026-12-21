@@ -122,9 +122,17 @@ public static class PaletteCatalog
             new("clean.now", "Nettoyer maintenant", "Fichiers", SymbolRegular.Broom24, () => _ = App.Cleaner.CleanSelectedAsync(notify: true), "temp,cache,vider"),
             new("downloads.toggle", s.Downloads.Enabled ? "Désactiver le tri des téléchargements" : "Activer le tri des téléchargements", "Fichiers", SymbolRegular.ArrowDownload24, () => s.Downloads.Enabled = !s.Downloads.Enabled, "telechargements,trier"),
             new("updates.check", "Rechercher les mises à jour des logiciels", "Système", SymbolRegular.ArrowSync24, () => OpenPage("appupdates", p => (p as AppUpdates.AppUpdatesPage)?.StartCheck()), "winget,maj,update,logiciels"),
+            new("power.page", "Programmer l'arrêt du PC…", "Système", SymbolRegular.Power24, () => OpenPage("powertimer"), "eteindre,shutdown,minuteur,timer,veille,redemarrer,arret"),
+            new("power.30", "Arrêter le PC dans 30 minutes", "Système", SymbolRegular.Power24,
+                () => App.PowerTimer.ScheduleIn(PowerAction.Arreter, TimeSpan.FromMinutes(30), s.PowerTimer.ForceClose, notify: true), "eteindre,shutdown,minuteur,timer"),
+            new("power.60", "Arrêter le PC dans 1 heure", "Système", SymbolRegular.Power24,
+                () => App.PowerTimer.ScheduleIn(PowerAction.Arreter, TimeSpan.FromHours(1), s.PowerTimer.ForceClose, notify: true), "eteindre,shutdown,minuteur,timer,60 minutes"),
             new("folder.captures", "Ouvrir le dossier des captures", "Dossiers", SymbolRegular.FolderOpen24, () => ShellUtil.OpenFolder(s.Capture.Folder), "screenshots"),
             new("folder.videos", "Ouvrir le dossier des vidéos", "Dossiers", SymbolRegular.FolderOpen24, () => ShellUtil.OpenFolder(s.Capture.VideoFolder), "enregistrements"),
         };
+
+        if (App.PowerTimer.Summary is { } planned)
+            list.Insert(1, new("power.cancel", "Annuler : " + planned, "Système", SymbolRegular.TimerOff24, () => App.PowerTimer.Cancel(), "annuler,arret,eteindre,shutdown,minuteur"));
 
         foreach (var m in App.Macros.Macros)
         {
